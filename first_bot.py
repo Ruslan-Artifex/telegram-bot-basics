@@ -3,7 +3,7 @@ import os
 
 from aiogram import Bot,Dispatcher,F
 from aiogram.filters import CommandStart, Command
-from aiogram.types import Message, FSInputFile, ReplyKeyboardMarkup, KeyboardButton
+from aiogram.types import Message, FSInputFile, ReplyKeyboardMarkup, KeyboardButton, InlineKeyboardMarkup, InlineKeyboardButton, CallbackQuery
 from dotenv import load_dotenv
 
 
@@ -17,14 +17,21 @@ HELP_TEXT = (
     'Мої команди:\n'
     '/start: привітатися зі мною\n'
     '/help: показати цей список\n'
-    '/photo: показати символ каналу\n\n'
+    '/photo: показати символ каналу\n'
+    '/rate: оцінка бота\n\n'
     'Просто напиши одну з цих команд, і я відповім.'
 )
 keyboard = ReplyKeyboardMarkup(
     keyboard=[
-        [KeyboardButton(text='Фото'), KeyboardButton(text='Допомога')]
+        [KeyboardButton(text='Фото'), KeyboardButton(text='Допомога'), KeyboardButton(text='Оцінка бота')]
     ],
     resize_keyboard=True
+)
+rate_keyboard = InlineKeyboardMarkup(
+    inline_keyboard=[
+        [InlineKeyboardButton(text='👍 Так', callback_data='yes'),
+         InlineKeyboardButton(text='👎 Ні', callback_data='no')]
+    ]
 )
 @dp.message(CommandStart())
 async def start_handler(message: Message):
@@ -40,6 +47,21 @@ async def help_handler(message: Message):
 async def photo_handler(message:Message):
     photo = FSInputFile('racon.jpg')
     await message.answer_photo(photo,caption='Дивися це символ цього прекрасного каналу!)' )
+
+@dp.callback_query(F.data=='yes')
+async def yes_handler(callback: CallbackQuery):
+    await callback.message.answer('Дякую! 🔥')
+    await callback.answer()
+
+@dp.callback_query(F.data=='no')
+async def no_handler(callback:CallbackQuery):
+    await callback.message.answer('Шкода, що саме не так?')
+    await callback.answer()
+
+@dp.message(Command('rate'))
+@dp.message(F.text=='Оцінка бота')
+async def rate_handler(message:Message):
+    await message.answer('Тобі подобається цей бот?', reply_markup=rate_keyboard)
 
 @dp.message()
 async def no_command(message: Message):
