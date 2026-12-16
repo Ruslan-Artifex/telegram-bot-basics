@@ -4,6 +4,8 @@ import os
 from aiogram import Bot,Dispatcher,F
 from aiogram.filters import CommandStart, Command
 from aiogram.types import Message, FSInputFile, ReplyKeyboardMarkup, KeyboardButton, InlineKeyboardMarkup, InlineKeyboardButton, CallbackQuery
+from aiogram.fsm.state import State,StatesGroup
+from aiogram.fsm.context import FSMContext
 from dotenv import load_dotenv
 
 
@@ -33,6 +35,11 @@ rate_keyboard = InlineKeyboardMarkup(
          InlineKeyboardButton(text='👎 Ні', callback_data='no')]
     ]
 )
+
+class Feedback(StatesGroup):
+    waiting_reason = State()
+
+
 @dp.message(CommandStart())
 async def start_handler(message: Message):
     await message.answer(f'Привіт {message.from_user.first_name}!',reply_markup=keyboard)
@@ -54,14 +61,21 @@ async def yes_handler(callback: CallbackQuery):
     await callback.answer()
 
 @dp.callback_query(F.data=='no')
-async def no_handler(callback:CallbackQuery):
+async def no_handler(callback:CallbackQuery, state:FSMContext):
     await callback.message.answer('Шкода, що саме не так?')
+    await state.set_state(Feedback.waiting_reason)
     await callback.answer()
 
 @dp.message(Command('rate'))
 @dp.message(F.text=='Оцінка бота')
 async def rate_handler(message:Message):
     await message.answer('Тобі подобається цей бот?', reply_markup=rate_keyboard)
+
+@dp.message(Feedback.waiting_reason)
+async def get_reason(message: Message, state: FSMContext):
+    await message.answer('Дякую! 🔥')
+    print(message.text)
+    await state.clear()
 
 @dp.message()
 async def no_command(message: Message):
