@@ -54,12 +54,18 @@ async def apply_start (message:Message, state:FSMContext):
 
 @dp.message(Application.name)
 async def get_name(message:Message, state:FSMContext):
+    if message.text is None:
+        await message.answer("Це не зовсім ім'я. \nНапишіть ще раз текстом")
+        return
     await state.update_data(name=message.text)
     await message.answer('Введіть номер вашого телефону: ')
     await state.set_state(Application.phone)
 
 @dp.message(Application.phone)
 async def get_phone(message:Message,state:FSMContext):
+    if message.text is None:
+        await message.answer("Це не зовсім номер телефону. \nНапишіть номер текстом")
+        return
     phone = message.text.strip()
     digits = phone.replace('+', '')
     if digits.isdigit() and 10 <= len(digits) <= 13:
@@ -71,6 +77,9 @@ async def get_phone(message:Message,state:FSMContext):
 
 @dp.message(Application.comment)
 async def get_comment(message:Message, state:FSMContext):
+    if message.text is None:
+        await message.answer("Це не зовсім коментар. \nНапишіть ще раз текстом")
+        return
     await state.update_data(comment=message.text)
     data = await state.get_data()
     user_request = f"Дякую! Ваша заявка:\nім'я: {data['name']}\nтелефон: {data['phone']}\nкоментар: {data['comment']}\n"
