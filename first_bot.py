@@ -13,6 +13,7 @@ load_dotenv()
 TOKEN = os.getenv('BOT_TOKEN')
 
 bot = Bot(token=TOKEN)
+ADMIN_ID = int(os.getenv('ADMIN_ID'))
 dp = Dispatcher()
 HELP_TEXT = (
     'Я поки вмію небагато 🙂\n\n'
@@ -20,12 +21,13 @@ HELP_TEXT = (
     '/start: привітатися зі мною\n'
     '/help: показати цей список\n'
     '/photo: показати символ каналу\n'
-    '/rate: оцінка бота\n\n'
+    '/rate: оцінка бота\n'
+    '/apply: залишити заявку\n\n'
     'Просто напиши одну з цих команд, і я відповім.'
 )
 keyboard = ReplyKeyboardMarkup(
     keyboard=[
-        [KeyboardButton(text='Фото'), KeyboardButton(text='Допомога'), KeyboardButton(text='Оцінка бота')]
+        [KeyboardButton(text='Фото'), KeyboardButton(text='Допомога'),KeyboardButton(text='Оцінка бота'), KeyboardButton(text='Залишити заявку')]
     ],
     resize_keyboard=True
 )
@@ -39,6 +41,43 @@ rate_keyboard = InlineKeyboardMarkup(
 class Feedback(StatesGroup):
     waiting_reason = State()
 
+class Application(StatesGroup):
+    name = State()
+    phone = State()
+    comment = State()
+
+@dp.message(Command('apply'))
+@dp.message(F.text=='Залишити заявку')
+async def apply_start (message:Message, state:FSMContext):
+    await message.answer("Введіть ваше ім'я: ")
+    await state.set_state(Application.name)
+
+@dp.message(Application.name)
+async def get_name(message:Message, state:FSMContext):
+    await state.update_data(name=message.text)
+    await message.answer('Введіть номер вашого телефону: ')
+    await state.set_state(Application.phone)
+
+@dp.message(Application.phone)
+async def get_phone(message:Message,state:FSMContext):
+    phone = message.text.strip()
+    digits = phone.replace('+', '')
+    if digits.isdigit() and 10 <= len(digits) <= 13:
+        await state.update_data(phone=phone)
+        await message.answer('Напишіть коментар до вашої заявки: ')
+        await state.set_state(Application.comment)
+    else:
+        await message.answer('Це не схоже на номер.\nСпробуйте ще раз')
+
+@dp.message(Application.comment)
+async def get_comment(message:Message, state:FSMContext):
+    await state.update_data(comment=message.text)
+    data = await state.get_data()
+    user_request = f"Дякую! Ваша заявка:\nім'я: {data['name']}\nтелефон: {data['phone']}\nкоментар: {data['comment']}\n"
+    await  message.answer(user_request)
+    await bot.send_message(ADMIN_ID,f'Нова заявка!\n{user_request}')
+
+    await state.clear()
 
 @dp.message(CommandStart())
 async def start_handler(message: Message):
