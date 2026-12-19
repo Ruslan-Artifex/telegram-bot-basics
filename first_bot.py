@@ -3,7 +3,8 @@ import os
 
 from aiogram import Bot,Dispatcher,F
 from aiogram.filters import CommandStart, Command
-from aiogram.types import Message, FSInputFile, ReplyKeyboardMarkup, KeyboardButton, InlineKeyboardMarkup, InlineKeyboardButton, CallbackQuery
+from aiogram.types import Message, FSInputFile, ReplyKeyboardMarkup, KeyboardButton, InlineKeyboardMarkup, \
+    InlineKeyboardButton, CallbackQuery
 from aiogram.fsm.state import State,StatesGroup
 from aiogram.fsm.context import FSMContext
 from dotenv import load_dotenv
@@ -27,16 +28,23 @@ HELP_TEXT = (
 )
 keyboard = ReplyKeyboardMarkup(
     keyboard=[
-        [KeyboardButton(text='Фото'), KeyboardButton(text='Допомога'),KeyboardButton(text='Оцінка бота'), KeyboardButton(text='Залишити заявку')]
+    [KeyboardButton(text='Фото'), KeyboardButton(text='Допомога')],
+    [KeyboardButton(text='Оцінка бота'), KeyboardButton(text='Залишити заявку')]
     ],
     resize_keyboard=True
 )
+
+cancel_keyboard = ReplyKeyboardMarkup(keyboard=[[KeyboardButton(text='Скасувати')]], resize_keyboard=True)
 rate_keyboard = InlineKeyboardMarkup(
     inline_keyboard=[
         [InlineKeyboardButton(text='👍 Так', callback_data='yes'),
          InlineKeyboardButton(text='👎 Ні', callback_data='no')]
     ]
 )
+
+
+
+
 
 class Feedback(StatesGroup):
     waiting_reason = State()
@@ -46,10 +54,15 @@ class Application(StatesGroup):
     phone = State()
     comment = State()
 
+@dp.message(F.text=='Скасувати')
+async def cancel_handler(message:Message,state:FSMContext):
+    await state.clear()
+    await message.answer('Скасовано',reply_markup=keyboard)
+
 @dp.message(Command('apply'))
 @dp.message(F.text=='Залишити заявку')
 async def apply_start (message:Message, state:FSMContext):
-    await message.answer("Введіть ваше ім'я: ")
+    await message.answer("Введіть ваше ім'я: ",reply_markup=cancel_keyboard)
     await state.set_state(Application.name)
 
 @dp.message(Application.name)
@@ -83,7 +96,7 @@ async def get_comment(message:Message, state:FSMContext):
     await state.update_data(comment=message.text)
     data = await state.get_data()
     user_request = f"Дякую! Ваша заявка:\nім'я: {data['name']}\nтелефон: {data['phone']}\nкоментар: {data['comment']}\n"
-    await  message.answer(user_request)
+    await  message.answer(user_request, reply_markup=keyboard)
     await bot.send_message(ADMIN_ID,f'Нова заявка!\n{user_request}')
 
     await state.clear()
