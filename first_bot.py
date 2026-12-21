@@ -1,5 +1,6 @@
 import asyncio
 import os
+import json
 
 from aiogram import Bot,Dispatcher,F
 from aiogram.filters import CommandStart, Command
@@ -42,9 +43,17 @@ rate_keyboard = InlineKeyboardMarkup(
     ]
 )
 
+def save_application(applications):
+    with open('data.json', 'w', encoding='utf-8') as f:
+        json.dump(applications, f, ensure_ascii=False)
 
-
-
+def load_application():
+    try:
+        with open('data.json', 'r', encoding='utf-8') as f:
+            loaded = json.load(f)
+    except FileNotFoundError:
+        loaded = []
+    return loaded
 
 class Feedback(StatesGroup):
     waiting_reason = State()
@@ -95,6 +104,9 @@ async def get_comment(message:Message, state:FSMContext):
         return
     await state.update_data(comment=message.text)
     data = await state.get_data()
+    applications = load_application()
+    applications.append(data)
+    save_application(applications)
     user_request = f"Дякую! Ваша заявка:\nім'я: {data['name']}\nтелефон: {data['phone']}\nкоментар: {data['comment']}\n"
     await  message.answer(user_request, reply_markup=keyboard)
     await bot.send_message(ADMIN_ID,f'Нова заявка!\n{user_request}')
