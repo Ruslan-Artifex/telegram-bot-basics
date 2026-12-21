@@ -107,9 +107,10 @@ async def get_comment(message:Message, state:FSMContext):
     applications = load_application()
     applications.append(data)
     save_application(applications)
-    user_request = f"Дякую! Ваша заявка:\nім'я: {data['name']}\nтелефон: {data['phone']}\nкоментар: {data['comment']}\n"
+    user_request = f"Дякую!\nВаша заявка:\nім'я: {data['name']}\nтелефон: {data['phone']}\nкоментар: {data['comment']}\n"
+    user_request_new = f"Нова заявка:\nім'я: {data['name']}\nтелефон: {data['phone']}\nкоментар: {data['comment']}\n"
     await  message.answer(user_request, reply_markup=keyboard)
-    await bot.send_message(ADMIN_ID,f'Нова заявка!\n{user_request}')
+    await bot.send_message(ADMIN_ID,f'{user_request_new}')
 
     await state.clear()
 
